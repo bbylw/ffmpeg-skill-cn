@@ -1,6 +1,17 @@
 import type { ReactNode, SVGProps } from "react";
 
-export type IconName = "github" | "copy" | "check" | "menu" | "close" | "play" | "spark";
+export type IconName =
+  | "github"
+  | "copy"
+  | "check"
+  | "menu"
+  | "close"
+  | "play"
+  | "pause"
+  | "spark"
+  | "frame"
+  | "mute"
+  | "cut";
 
 const PATHS: Record<IconName, ReactNode> = {
   github: (
@@ -50,6 +61,44 @@ const PATHS: Record<IconName, ReactNode> = {
     />
   ),
   play: <path fill="currentColor" d="M8 5.5v13l11-6.5-11-6.5Z" />,
+  pause: <path fill="currentColor" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" />,
+  frame: (
+    <g
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+      <path d="M8 4v16M16 4v16M3.5 12h17" opacity="0.7" />
+    </g>
+  ),
+  mute: (
+    <g
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="M16.5 9.5l4 5m0-5l-4 5" />
+    </g>
+  ),
+  cut: (
+    <g
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="6" cy="7" r="2.8" />
+      <circle cx="6" cy="17" r="2.8" />
+      <path d="M8.4 8.4L19 18M8.4 15.6L19 6" />
+    </g>
+  ),
   spark: (
     <path
       fill="currentColor"

@@ -34,11 +34,10 @@ export function Footer() {
             智能体准备的视频剪辑工具。说一句要改什么，一条命令、一次编码就完成，写完的成片还会重新打开测量。
           </p>
           <p className="site-footer__note">
-            非官方文档与示例站 · 内容整理自{" "}
             <a href="https://github.com/kajisho5/ffmpeg-skill" target="_blank" rel="noreferrer">
               kajisho5/ffmpeg-skill
             </a>{" "}
-            · MIT 许可
+            · MIT License
           </p>
         </div>
 

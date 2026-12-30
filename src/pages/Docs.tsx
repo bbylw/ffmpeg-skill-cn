@@ -135,7 +135,7 @@ export default function Docs({ slug }: { slug: DocSlug }) {
           <div className="docs__side-foot">
             <p>内容对照 ffmpeg-skill 5.6.6 整理</p>
             <a href="https://github.com/kajisho5/ffmpeg-skill" target="_blank" rel="noreferrer">
-              查看上游仓库
+              GitHub
             </a>
           </div>
         </aside>
