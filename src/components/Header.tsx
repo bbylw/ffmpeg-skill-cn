@@ -116,7 +116,7 @@ export function Header({ route, onSection }: HeaderProps) {
             href="https://github.com/kajisho5/ffmpeg-skill"
             target="_blank"
             rel="noreferrer"
-            aria-label="上游 GitHub 仓库"
+            aria-label="GitHub"
           >
             <Icon name="github" size={18} />
           </a>
@@ -160,7 +160,7 @@ export function Header({ route, onSection }: HeaderProps) {
               rel="noreferrer"
               onClick={() => setMenuOpen(false)}
             >
-              GitHub 仓库
+              GitHub
             </a>
           </div>
         </div>

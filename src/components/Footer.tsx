@@ -2,9 +2,8 @@ import type { MouseEvent } from "react";
 import { BrandMark } from "./Icons";
 
 const RESOURCES = [
-  { label: "GitHub 仓库", href: "https://github.com/kajisho5/ffmpeg-skill" },
+  { label: "GitHub", href: "https://github.com/kajisho5/ffmpeg-skill" },
   { label: "npm 包", href: "https://www.npmjs.com/package/ffmpeg-skill" },
-  { label: "上游 README", href: "https://github.com/kajisho5/ffmpeg-skill/blob/main/README.md" },
   { label: "官方主页", href: "https://kajisho5.github.io/ffmpeg-skill/" },
   { label: "问题反馈", href: "https://github.com/kajisho5/ffmpeg-skill/issues" },
   { label: "支持作者", href: "https://github.com/sponsors/kajisho5" },
