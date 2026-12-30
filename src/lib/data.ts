@@ -336,6 +336,20 @@ export const PLAY_OPTIONS: PlayOption[] = [
   { id: "gif", group: "输出", label: "输出 GIF", flag: "-o clip.gif" },
 ];
 
+export const EXCLUSIVE_GROUPS: string[][] = [
+  ["fromto", "cut", "last"],
+  ["frame916", "frame11", "bars", "blur"],
+  ["shorts", "tiktok", "reels"],
+  ["maxmb", "smaller", "gif"],
+  ["mute", "lufs", "clean", "music"],
+];
+
+export function conflictsWith(id: string, selected: Set<string>): string[] {
+  const group = EXCLUSIVE_GROUPS.find((items) => items.includes(id));
+  if (!group) return [];
+  return group.filter((item) => item !== id && selected.has(item));
+}
+
 export function buildCommand(selected: Set<string>): string {
   const gif = selected.has("gif");
   let command = `ffmpeg-skill edit talk.mp4 -o ${gif ? "clip.gif" : "out.mp4"}`;

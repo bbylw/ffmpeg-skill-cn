@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 import { CopyButton } from "../../components/CodeBlock";
-import { PLAY_GROUPS, PLAY_OPTIONS, buildAnswer, buildCommand } from "../../lib/data";
+import {
+  PLAY_GROUPS,
+  PLAY_OPTIONS,
+  buildAnswer,
+  buildCommand,
+  conflictsWith,
+} from "../../lib/data";
 
 const DEFAULTS = ["frame916", "caps", "lufs"];
 
@@ -13,8 +19,12 @@ export function Playground() {
   const toggle = (id: string) => {
     setSelected((current) => {
       const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+        return next;
+      }
+      for (const other of conflictsWith(id, next)) next.delete(other);
+      next.add(id);
       return next;
     });
   };
@@ -22,12 +32,16 @@ export function Playground() {
   const reset = () => setSelected(new Set(DEFAULTS));
 
   const surprise = () => {
-    const pool = PLAY_OPTIONS.filter((option) => option.group !== "范围");
+    const pool = [...PLAY_OPTIONS.filter((option) => option.group !== "范围")];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
     const next = new Set<string>();
-    const count = 2 + Math.floor(Math.random() * 3);
-    while (next.size < count) {
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      next.add(pick.id);
+    for (const option of pool) {
+      if (next.size >= 3) break;
+      if (conflictsWith(option.id, next).length > 0) continue;
+      next.add(option.id);
     }
     setSelected(next);
   };
