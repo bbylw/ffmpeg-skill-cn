@@ -59,6 +59,9 @@ export function Numbers() {
                 {row.right}
                 <span> 正确</span>
               </p>
+              {row.highlight ? (
+                <p className="bench__delta">对比只用 FFmpeg：tokens 少 69%，用时少 36%</p>
+              ) : null}
               <div className="bench__rows">
                 {METRICS.slice(1).map((metric) => {
                   const value = metric.value(row);

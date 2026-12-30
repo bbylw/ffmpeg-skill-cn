@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { Route } from "../lib/site";
 import { BrandMark, Icon } from "./Icons";
 
@@ -18,27 +18,38 @@ export function Header({ route, onSection }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${ratio})`;
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   useEffect(() => {
     if (route.name !== "home") return;
     if (!("IntersectionObserver" in window)) return;
-    const nodes = SECTIONS.map((item) => document.getElementById(item.id)).filter(
-      (node): node is HTMLElement => node !== null,
-    );
+    const navIds = new Set(SECTIONS.map((item) => item.id));
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(".site-main section[id]"));
     if (nodes.length === 0) return;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible) setActive(visible.target.id);
+        if (!visible) return;
+        const id = visible.target.id;
+        setActive(navIds.has(id) ? id : null);
       },
       { rootMargin: "-38% 0px -52% 0px", threshold: [0, 0.2, 0.5] },
     );
@@ -79,6 +90,9 @@ export function Header({ route, onSection }: HeaderProps) {
 
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
+      <div className="scroll-progress" aria-hidden="true">
+        <div className="scroll-progress__bar" ref={progressRef} />
+      </div>
       <div className="wrap site-header__inner">
         <a className="brand" href="#/" aria-label="ffmpeg-skill 首页" onClick={handleHome}>
           <BrandMark size={32} />

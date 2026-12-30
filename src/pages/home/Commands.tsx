@@ -87,7 +87,11 @@ export function Commands() {
                   {card.link}
                 </a>
               </div>
-              <Terminal lines={card.lines} title="ffmpeg-skill" className="cmd-card__term" />
+              <Terminal
+                lines={card.lines}
+                title={`ffmpeg-skill ${card.name}`}
+                className="cmd-card__term"
+              />
             </article>
           ))}
         </div>

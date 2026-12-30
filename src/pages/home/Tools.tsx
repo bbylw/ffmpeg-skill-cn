@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TOOLS, TOOL_CATEGORIES, type ToolCategory } from "../../lib/data";
 
 type Filter = "全部" | ToolCategory;
@@ -16,6 +16,20 @@ const COUNTS = new Map<Filter, number>([
 export function Tools() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("全部");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -50,6 +64,7 @@ export function Tools() {
               搜索工具
             </label>
             <input
+              ref={inputRef}
               id="tools-search"
               type="search"
               value={query}
@@ -67,7 +82,11 @@ export function Tools() {
               >
                 清空
               </button>
-            ) : null}
+            ) : (
+              <kbd className="tools__kbd" aria-hidden="true">
+                /
+              </kbd>
+            )}
           </div>
           <div className="tools__filters" role="group" aria-label="按类别筛选">
             {FILTERS.map((item) => (

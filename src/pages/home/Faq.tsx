@@ -1,4 +1,5 @@
 import { FAQS } from "../../lib/data";
+import { InlineText } from "../../components/InlineText";
 
 export function Faq() {
   return (
@@ -12,7 +13,9 @@ export function Faq() {
           {FAQS.map((item) => (
             <details key={item.q}>
               <summary>{item.q}</summary>
-              <p>{item.a}</p>
+              <p>
+                <InlineText text={item.a} />
+              </p>
             </details>
           ))}
         </div>

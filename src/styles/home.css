@@ -54,10 +54,10 @@
   width: fit-content;
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(44, 230, 131, 0.24);
+  background: linear-gradient(180deg, rgba(44, 230, 131, 0.09), rgba(44, 230, 131, 0.03));
   font-size: 13px;
-  color: var(--soft);
+  color: rgba(226, 255, 240, 0.88);
   letter-spacing: 0.01em;
 }
 
@@ -75,7 +75,7 @@
   font-size: clamp(2.55rem, 5.1vw, 4.4rem);
   line-height: 1.12;
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.018em;
   text-wrap: balance;
 }
 
@@ -111,6 +111,7 @@
   color: var(--soft);
   font-size: clamp(1rem, 1.15vw, 1.075rem);
   line-height: 1.9;
+  text-wrap: pretty;
 }
 
 .hero__install {
@@ -173,7 +174,7 @@
 .hero__agents {
   margin-top: 24px;
   font-size: 12.5px;
-  color: var(--faint);
+  color: rgba(255, 255, 255, 0.6);
   line-height: 1.8;
   letter-spacing: 0.01em;
 }
@@ -183,8 +184,37 @@
   min-width: 0;
 }
 
+.hero__player {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero__player::before,
+.hero__player::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.hero__player::before {
+  inset: 16px -12px -12px 16px;
+  transform: rotate(1.1deg);
+}
+
+.hero__player::after {
+  inset: 32px -24px -24px 32px;
+  border-color: rgba(255, 255, 255, 0.055);
+  background: rgba(255, 255, 255, 0.015);
+  transform: rotate(2.2deg);
+}
+
 .player {
   position: relative;
+  z-index: 1;
   aspect-ratio: 16 / 10;
   border-radius: 22px;
   overflow: hidden;
@@ -192,7 +222,7 @@
   background: #0b1a2b;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 44px 110px rgba(0, 0, 0, 0.6);
+    0 44px 110px rgba(0, 0, 0, 0.55);
 }
 
 .player__video {
@@ -252,9 +282,11 @@
 }
 
 .hero__cmd {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 16px;
   padding: 12px 16px;
   border-radius: 14px;
   border: 1px solid var(--line);
@@ -297,15 +329,9 @@
 }
 
 .hero__float--a {
-  top: -16px;
-  right: 20px;
+  top: -18px;
+  right: 22px;
   animation: float 6.5s ease-in-out infinite;
-}
-
-.hero__float--b {
-  bottom: 74px;
-  left: -24px;
-  animation: float 7.5s ease-in-out infinite reverse;
 }
 
 .hero__stats {
@@ -341,7 +367,8 @@
 
 .hero__stat span {
   font-size: 13px;
-  color: var(--faint);
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.58);
 }
 
 /* ---------- 工具名跑马灯 ---------- */
@@ -407,7 +434,7 @@
   font-size: clamp(2rem, 4vw, 3.3rem);
   font-weight: 800;
   line-height: 1.14;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.018em;
   text-wrap: balance;
 }
 
@@ -417,6 +444,7 @@
   color: var(--soft);
   font-size: clamp(1rem, 1.15vw, 1.075rem);
   line-height: 1.85;
+  text-wrap: pretty;
 }
 
 .section-head--center .section-lede {
@@ -457,12 +485,14 @@
   transition:
     color 0.2s ease,
     background 0.2s ease,
-    border-color 0.2s ease;
+    border-color 0.2s ease,
+    transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .say__item:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.03);
+  transform: translateX(3px);
 }
 
 .say__item.is-active {
@@ -612,21 +642,42 @@
 }
 
 .cmd-card {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
   gap: 22px clamp(24px, 4vw, 48px);
   align-items: center;
   padding: clamp(22px, 3vw, 34px);
+  overflow: hidden;
   transition:
     border-color 0.25s ease,
-    box-shadow 0.25s ease;
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.cmd-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 26px;
+  bottom: 26px;
+  width: 2px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, transparent, var(--go), transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
 }
 
 .cmd-card:hover {
   border-color: var(--go-line);
+  transform: translateY(-2px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 34px 90px rgba(0, 0, 0, 0.45);
+}
+
+.cmd-card:hover::before {
+  opacity: 0.85;
 }
 
 .cmd-card__head {
@@ -731,7 +782,32 @@
 }
 
 .play__term {
+  display: flex;
+  flex-direction: column;
   flex: 1;
+}
+
+.play__term .term__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  animation: term-in 0.35s ease both;
+}
+
+.play__term .term__cursor-line {
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+@keyframes term-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .term__cursor {
@@ -822,6 +898,20 @@
   line-height: 1.85;
 }
 
+.rule code,
+.step code,
+.faq code,
+.install__notes code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ccffe2;
+  white-space: nowrap;
+}
+
 /* ---------- 05 基准 ---------- */
 
 .bench {
@@ -832,9 +922,11 @@
 }
 
 .bench__card {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 26px 24px;
+  overflow: hidden;
 }
 
 .bench__card.is-best {
@@ -843,6 +935,16 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 30px 90px rgba(44, 230, 131, 0.12);
+}
+
+.bench__card.is-best::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22px;
+  right: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--go), transparent);
 }
 
 .bench__head {
@@ -890,6 +992,15 @@
   color: var(--faint);
 }
 
+.bench__delta {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--go);
+  opacity: 0.9;
+}
+
 .bench__rows {
   display: grid;
   gap: 14px;
@@ -917,7 +1028,7 @@
 
 .bench__bar {
   grid-column: 1 / -1;
-  height: 4px;
+  height: 5px;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
@@ -1078,6 +1189,25 @@
   border-color: var(--go-line);
 }
 
+.tools__kbd {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--faint);
+  pointer-events: none;
+}
+
 .tools__search input {
   width: 100%;
   height: 44px;
@@ -1135,7 +1265,8 @@
 
 .tool:hover {
   border-color: var(--go-line);
-  background: rgba(44, 230, 131, 0.05);
+  background: rgba(44, 230, 131, 0.055);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
   transform: translateY(-2px);
 }
 
@@ -1432,6 +1563,26 @@
   line-height: 1.9;
 }
 
+.faq details[open] p {
+  animation: faq-in 0.35s ease both;
+}
+
+/* ---------- 卡片依次浮现 ---------- */
+
+.commands .cmd-card:nth-child(2),
+.rules .rule:nth-child(2),
+.steps .step:nth-child(2),
+.bench .bench__card:nth-child(2) {
+  transition-delay: 0.07s;
+}
+
+.commands .cmd-card:nth-child(3),
+.rules .rule:nth-child(3),
+.steps .step:nth-child(3),
+.bench .bench__card:nth-child(3) {
+  transition-delay: 0.14s;
+}
+
 /* ---------- 动画 ---------- */
 
 @keyframes pulse {
@@ -1497,8 +1648,9 @@
 /* ---------- 响应式 ---------- */
 
 @media (max-width: 1120px) {
-  .hero__float--b {
-    left: -8px;
+  .hero__cmd code {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -1543,6 +1695,11 @@
 }
 
 @media (max-width: 720px) {
+  .hero__player::before,
+  .hero__player::after {
+    display: none;
+  }
+
   .hero__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

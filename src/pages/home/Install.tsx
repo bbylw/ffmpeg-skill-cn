@@ -1,4 +1,5 @@
 import { CodeBlock, CopyButton } from "../../components/CodeBlock";
+import { InlineText } from "../../components/InlineText";
 
 const MCP_JSON = `{"mcpServers": {"ffmpeg-skill": {
   "command": "npx", "args": ["-y", "ffmpeg-skill", "mcp"],
@@ -13,12 +14,12 @@ const STEPS = [
   {
     no: "02",
     title: "要字幕，再装一次语音模型",
-    desc: "需要按说话内容生成字幕、去掉「嗯」「呃」时，运行 npx ffmpeg-skill setup speech（Whisper small，250 MB）。也可以换成 whisper.cpp、faster-whisper 或 Parakeet，只需一项设置。",
+    desc: "需要按说话内容生成字幕、去掉「嗯」「呃」时，运行 `npx ffmpeg-skill setup speech`（Whisper small，250 MB）。也可以换成 whisper.cpp、faster-whisper 或 Parakeet，只需一项设置。",
   },
   {
     no: "03",
     title: "直接对智能体说话",
-    desc: "「把 talk.mp4 做成一条 Short，标题是『说出要改什么』」。智能体只调用一次 ffmpeg-skill make short，然后把它汇报的测量结果转述给你。",
+    desc: "「把 talk.mp4 做成一条 Short，标题是『说出要改什么』」。智能体只调用一次 `ffmpeg-skill make short`，然后把它汇报的测量结果转述给你。",
   },
 ];
 
@@ -48,7 +49,9 @@ export function Install() {
             <article className="step glass" key={step.no} data-reveal>
               <span className="step__no">{step.no}</span>
               <h3>{step.title}</h3>
-              <p>{step.desc}</p>
+              <p>
+                <InlineText text={step.desc} />
+              </p>
             </article>
           ))}
         </div>

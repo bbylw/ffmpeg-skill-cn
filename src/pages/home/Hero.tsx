@@ -49,40 +49,38 @@ export function Hero({ onSection }: { onSection: (id: string) => void }) {
         </div>
 
         <div className="hero__stage" data-reveal>
-          <div className="player">
-            <span className="player__laser" aria-hidden="true" />
-            <video
-              className="player__video"
-              src="./media/hero.mp4"
-              poster="./media/hero.jpg"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              aria-label="示例画面：港口夜色里，一排玻璃框依次映出剪辑前后的画面"
-            />
-            <div className="player__hud">
-              <span className="player__tag">
-                <i aria-hidden="true" />
-                make short
-              </span>
-              <span className="player__meta">1080×1920 · 5.6 s · 7/7 通过</span>
+          <div className="hero__player">
+            <div className="player">
+              <span className="player__laser" aria-hidden="true" />
+              <video
+                className="player__video"
+                src="./media/hero.mp4"
+                poster="./media/hero.jpg"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                aria-label="示例画面：港口夜色里，一排玻璃框依次映出剪辑前后的画面"
+              />
+              <div className="player__hud">
+                <span className="player__tag">
+                  <i aria-hidden="true" />
+                  make short
+                </span>
+                <span className="player__meta">1080×1920 · 5.6 s · 7/7 通过</span>
+              </div>
+            </div>
+
+            <div className="hero__float hero__float--a">
+              <Icon name="check" size={14} />
+              成片已重新打开测量
             </div>
           </div>
 
           <div className="hero__cmd">
             <span className="hero__prompt">$</span>
             <code>ffmpeg-skill make short talk.mp4 --title &quot;说出要改什么&quot;</code>
-          </div>
-
-          <div className="hero__float hero__float--a">
-            <Icon name="check" size={14} />
-            成片已重新打开测量
-          </div>
-          <div className="hero__float hero__float--b">
-            <Icon name="spark" size={14} />
-            一次编码，41 个工具待命
           </div>
         </div>
       </div>

@@ -105,7 +105,7 @@ export function Playground() {
                 <span className="term__title">ffmpeg-skill</span>
                 <CopyButton text={command} />
               </div>
-              <div className="term__body">
+              <div className="term__body" key={command}>
                 <p className="term__line term__line--cmd">
                   <span className="term__prompt">$</span>
                   <span>{command}</span>
@@ -118,10 +118,18 @@ export function Playground() {
                     <span>{line}</span>
                   </p>
                 ))}
-                <p className="term__line term__line--out" aria-hidden="true">
+                <p className="term__line term__line--out term__cursor-line" aria-hidden="true">
                   <span className="term__prompt">$</span>
                   <span className="term__cursor" />
                 </p>
+              </div>
+              <div className="term__foot">
+                <span>
+                  <i aria-hidden="true" />
+                  本地执行
+                </span>
+                <span>FFmpeg 6.1+</span>
+                <span>0 网络请求</span>
               </div>
             </div>
             <p className="play__hint">

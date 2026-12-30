@@ -113,7 +113,8 @@
   margin-left: -1px;
   transition:
     color 0.18s ease,
-    border-color 0.18s ease;
+    border-color 0.18s ease,
+    padding-left 0.18s ease;
 }
 
 .docs__toc button:hover {
@@ -123,6 +124,7 @@
 .docs__toc button.is-active {
   color: var(--go);
   border-left-color: var(--go);
+  padding-left: 17px;
 }
 
 .doc__header {
@@ -205,6 +207,11 @@
   color: #ccffe2;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.doc__body td code {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .doc__body a {
@@ -312,12 +319,14 @@
   background: rgba(255, 255, 255, 0.025);
   transition:
     border-color 0.2s ease,
-    background 0.2s ease;
+    background 0.2s ease,
+    transform 0.2s ease;
 }
 
 .doc__pager-link:hover {
   border-color: var(--go-line);
   background: rgba(44, 230, 131, 0.05);
+  transform: translateY(-1px);
 }
 
 .doc__pager-link small {

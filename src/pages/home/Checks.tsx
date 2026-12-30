@@ -1,4 +1,5 @@
 import { Terminal, type TermLine } from "../../components/CodeBlock";
+import { InlineText } from "../../components/InlineText";
 
 const LINES: TermLine[] = [
   { kind: "cmd", text: 'ffmpeg-skill make short talk.mp4 --title "说出要改什么"' },
@@ -23,7 +24,7 @@ const RULES = [
   },
   {
     title: "源文件永远不动",
-    desc: "你的原片只读不写。已存在的文件只有加上 --overwrite 才会被替换，交付物和源文件始终分开。",
+    desc: "你的原片只读不写。已存在的文件只有加上 `--overwrite` 才会被替换，交付物和源文件始终分开。",
   },
 ];
 
@@ -67,7 +68,9 @@ export function Checks() {
             <article className="rule glass" key={rule.title} data-reveal>
               <span className="rule__no">0{index + 1}</span>
               <h3>{rule.title}</h3>
-              <p>{rule.desc}</p>
+              <p>
+                <InlineText text={rule.desc} />
+              </p>
             </article>
           ))}
         </div>
