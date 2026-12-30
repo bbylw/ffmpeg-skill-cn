@@ -52,6 +52,7 @@ const CARDS: CommandCard[] = [
     lines: [
       { kind: "cmd", text: "ffmpeg-skill review talk.mp4" },
       { kind: "out", text: "编辑器在浏览器里打开，改完点 Make it 导出成片。" },
+      { kind: "ok", text: "out.mp4 · 1080×1920, 5.6 s, all 7 checks passed" },
     ],
     href: "#/docs/review",
     link: "查看 review 编辑器",
@@ -74,17 +75,19 @@ export function Commands() {
         <div className="commands">
           {CARDS.map((card) => (
             <article className="cmd-card glass" key={card.name} data-reveal>
-              <div className="cmd-card__head">
-                <h3 className="cmd-card__name">
-                  <span className="cmd-card__prompt">$</span> {card.name}
-                </h3>
-                <span className="cmd-card__sub">{card.sub}</span>
+              <div className="cmd-card__copy">
+                <div className="cmd-card__head">
+                  <h3 className="cmd-card__name">
+                    <span className="cmd-card__prompt">$</span> {card.name}
+                  </h3>
+                  <span className="cmd-card__sub">{card.sub}</span>
+                </div>
+                <p className="cmd-card__desc">{card.desc}</p>
+                <a className="text-link cmd-card__link" href={card.href}>
+                  {card.link}
+                </a>
               </div>
-              <p className="cmd-card__desc">{card.desc}</p>
               <Terminal lines={card.lines} title="ffmpeg-skill" className="cmd-card__term" />
-              <a className="text-link" href={card.href}>
-                {card.link}
-              </a>
             </article>
           ))}
         </div>

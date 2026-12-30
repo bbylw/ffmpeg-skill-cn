@@ -5,6 +5,14 @@ type Filter = "全部" | ToolCategory;
 
 const FILTERS: Filter[] = ["全部", ...TOOL_CATEGORIES];
 
+const COUNTS = new Map<Filter, number>([
+  ["全部", TOOLS.length],
+  ...TOOL_CATEGORIES.map((cat): [Filter, number] => [
+    cat,
+    TOOLS.filter((tool) => tool.cat === cat).length,
+  ]),
+]);
+
 export function Tools() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("全部");
@@ -17,6 +25,11 @@ export function Tools() {
       return tool.name.includes(q) || tool.desc.toLowerCase().includes(q);
     });
   }, [query, filter]);
+
+  const clearAll = () => {
+    setQuery("");
+    setFilter("全部");
+  };
 
   return (
     <section className="section section--tools" id="tools">
@@ -32,15 +45,30 @@ export function Tools() {
         </div>
 
         <div className="tools__bar" data-reveal>
-          <label className="tools__search">
-            <span className="sr-only">搜索工具</span>
+          <div className="tools__search">
+            <label className="sr-only" htmlFor="tools-search">
+              搜索工具
+            </label>
             <input
+              id="tools-search"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="搜索工具，比如 字幕、响度、redact…"
+              autoComplete="off"
+              spellCheck={false}
             />
-          </label>
+            {query ? (
+              <button
+                type="button"
+                className="tools__clear"
+                aria-label="清空搜索"
+                onClick={() => setQuery("")}
+              >
+                清空
+              </button>
+            ) : null}
+          </div>
           <div className="tools__filters" role="group" aria-label="按类别筛选">
             {FILTERS.map((item) => (
               <button
@@ -51,10 +79,11 @@ export function Tools() {
                 onClick={() => setFilter(item)}
               >
                 {item}
+                <span className="chip__count">{COUNTS.get(item)}</span>
               </button>
             ))}
           </div>
-          <span className="tools__count">
+          <span className="tools__count" aria-live="polite">
             {filtered.length} / {TOOLS.length}
           </span>
         </div>
@@ -70,7 +99,12 @@ export function Tools() {
             </article>
           ))}
           {filtered.length === 0 ? (
-            <p className="tools__empty">没有找到这个工具——换个词试试，或者清空搜索。</p>
+            <div className="tools__empty">
+              <p>没有找到这个工具——换个词试试，或者清空筛选。</p>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={clearAll}>
+                清空搜索与筛选
+              </button>
+            </div>
           ) : null}
         </div>
       </div>

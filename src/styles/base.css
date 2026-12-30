@@ -157,6 +157,29 @@ pre {
   flex: 1;
 }
 
+.site-main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--go);
+  color: #04160d;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(-200%);
+  transition: transform 0.2s ease;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
 .wrap {
   width: 100%;
   max-width: 1240px;
@@ -177,7 +200,7 @@ pre {
   font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--go);
 }
@@ -308,6 +331,13 @@ pre {
   background: var(--go);
   border-color: var(--go);
   font-weight: 600;
+}
+
+.chip__count {
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.62;
 }
 
 .copy-btn {
@@ -608,9 +638,10 @@ pre {
 .mobile-menu {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: rgba(7, 17, 28, 0.97);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--night);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
+  max-height: calc(100svh - var(--header-h));
+  overflow-y: auto;
 }
 
 .mobile-menu__inner {
@@ -630,7 +661,8 @@ pre {
   border-bottom: 0;
 }
 
-.mobile-menu__link:hover {
+.mobile-menu__link:hover,
+.mobile-menu__link.is-active {
   color: var(--go);
 }
 
@@ -644,7 +676,7 @@ pre {
 
 .site-footer__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 36px clamp(24px, 5vw, 72px);
   padding-bottom: 44px;
 }
@@ -682,6 +714,12 @@ pre {
   margin-bottom: 14px;
 }
 
+.site-footer__links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
 .site-footer__col li a {
   display: inline-block;
   padding: 5px 0;
@@ -697,8 +735,8 @@ pre {
 .site-footer__bottom {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  justify-content: space-between;
+  align-items: center;
+  gap: 10px 24px;
   padding-block: 20px 28px;
   border-top: 1px solid var(--line);
   font-size: 13px;
@@ -706,9 +744,29 @@ pre {
 }
 
 .site-footer__sig {
+  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 12.5px;
   color: rgba(44, 230, 131, 0.72);
+}
+
+.site-footer__top {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12.5px;
+  color: var(--soft);
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.site-footer__top:hover {
+  color: var(--go);
+  border-color: var(--go-line);
+  background: rgba(44, 230, 131, 0.07);
 }
 
 /* ---------- 浮现动画 ---------- */
@@ -758,11 +816,7 @@ pre {
   }
 
   .site-footer__grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .site-footer__brand {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

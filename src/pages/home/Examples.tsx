@@ -1,10 +1,26 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { CopyButton } from "../../components/CodeBlock";
 import { EXAMPLES } from "../../lib/data";
 
 export function Examples() {
   const [active, setActive] = useState(0);
   const example = EXAMPLES[active];
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (
+      event.key !== "ArrowDown" &&
+      event.key !== "ArrowRight" &&
+      event.key !== "ArrowUp" &&
+      event.key !== "ArrowLeft"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const forward = event.key === "ArrowDown" || event.key === "ArrowRight";
+    const next = (active + (forward ? 1 : EXAMPLES.length - 1)) % EXAMPLES.length;
+    setActive(next);
+    document.getElementById(`say-tab-${EXAMPLES[next].id}`)?.focus();
+  };
 
   return (
     <section className="section section--say" id="say">
@@ -23,13 +39,22 @@ export function Examples() {
         </div>
 
         <div className="say">
-          <div className="say__list" role="tablist" aria-label="示例请求">
+          <div
+            className="say__list"
+            role="tablist"
+            aria-label="示例请求"
+            aria-orientation="vertical"
+            onKeyDown={onKeyDown}
+          >
             {EXAMPLES.map((item, index) => (
               <button
                 key={item.id}
+                id={`say-tab-${item.id}`}
                 type="button"
                 role="tab"
                 aria-selected={index === active}
+                aria-controls="say-panel"
+                tabIndex={index === active ? 0 : -1}
                 className={`say__item${index === active ? " is-active" : ""}`}
                 onClick={() => setActive(index)}
               >
@@ -40,7 +65,12 @@ export function Examples() {
             ))}
           </div>
 
-          <div className="say__view" role="tabpanel">
+          <div
+            className="say__view"
+            role="tabpanel"
+            id="say-panel"
+            aria-labelledby={`say-tab-${example.id}`}
+          >
             <figure className="say__frame">
               <span className="say__corner say__corner--tl" aria-hidden="true" />
               <span className="say__corner say__corner--tr" aria-hidden="true" />
@@ -50,9 +80,9 @@ export function Examples() {
                 <img
                   key={item.id}
                   src={item.image}
-                  alt={item.quote}
+                  alt={index === active ? item.quote : ""}
                   className={index === active ? "is-on" : ""}
-                  loading="lazy"
+                  loading={index === 0 ? "eager" : "lazy"}
                   width={1200}
                   height={676}
                 />

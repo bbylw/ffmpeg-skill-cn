@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import type { Route } from "../lib/site";
 import { BrandMark, Icon } from "./Icons";
 
@@ -17,6 +17,7 @@ const SECTIONS = [
 export function Header({ route, onSection }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -25,15 +26,61 @@ export function Header({ route, onSection }: HeaderProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (route.name !== "home") return;
+    if (!("IntersectionObserver" in window)) return;
+    const nodes = SECTIONS.map((item) => document.getElementById(item.id)).filter(
+      (node): node is HTMLElement => node !== null,
+    );
+    if (nodes.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActive(visible.target.id);
+      },
+      { rootMargin: "-38% 0px -52% 0px", threshold: [0, 0.2, 0.5] },
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [route.name]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
   const handleSection = (id: string) => {
     setMenuOpen(false);
     onSection(id);
   };
 
+  const handleHome = (event: MouseEvent<HTMLAnchorElement>) => {
+    const onHome =
+      window.location.hash === "" || window.location.hash === "#" || window.location.hash === "#/";
+    setMenuOpen(false);
+    if (onHome) {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const activeSection = route.name === "home" ? active : null;
+
   return (
     <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
       <div className="wrap site-header__inner">
-        <a className="brand" href="#/" aria-label="ffmpeg-skill 首页">
+        <a className="brand" href="#/" aria-label="ffmpeg-skill 首页" onClick={handleHome}>
           <BrandMark size={32} />
           <span className="brand__name">ffmpeg-skill</span>
         </a>
@@ -43,7 +90,8 @@ export function Header({ route, onSection }: HeaderProps) {
             <button
               key={item.id}
               type="button"
-              className="site-nav__link"
+              className={`site-nav__link${activeSection === item.id ? " is-active" : ""}`}
+              aria-current={activeSection === item.id ? "true" : undefined}
               onClick={() => handleSection(item.id)}
             >
               {item.label}
@@ -52,6 +100,7 @@ export function Header({ route, onSection }: HeaderProps) {
           <a
             className={`site-nav__link${route.name === "docs" ? " is-active" : ""}`}
             href="#/docs/getting-started"
+            aria-current={route.name === "docs" ? "page" : undefined}
           >
             文档
           </a>
@@ -77,6 +126,7 @@ export function Header({ route, onSection }: HeaderProps) {
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "关闭菜单" : "打开菜单"}
             aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
           >
             <Icon name={menuOpen ? "close" : "menu"} size={19} />
           </button>
@@ -84,13 +134,13 @@ export function Header({ route, onSection }: HeaderProps) {
       </div>
 
       {menuOpen ? (
-        <div className="mobile-menu">
+        <div className="mobile-menu" id="mobile-menu">
           <div className="wrap mobile-menu__inner">
             {SECTIONS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                className="mobile-menu__link"
+                className={`mobile-menu__link${activeSection === item.id ? " is-active" : ""}`}
                 onClick={() => handleSection(item.id)}
               >
                 {item.label}
@@ -108,6 +158,7 @@ export function Header({ route, onSection }: HeaderProps) {
               href="https://github.com/kajisho5/ffmpeg-skill"
               target="_blank"
               rel="noreferrer"
+              onClick={() => setMenuOpen(false)}
             >
               GitHub 仓库
             </a>
