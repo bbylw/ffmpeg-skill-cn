@@ -338,16 +338,30 @@ export const PLAY_OPTIONS: PlayOption[] = [
 
 export const EXCLUSIVE_GROUPS: string[][] = [
   ["fromto", "cut", "last"],
-  ["frame916", "frame11", "bars", "blur"],
+  ["frame916", "frame11"],
+  ["bars", "blur"],
   ["shorts", "tiktok", "reels"],
   ["maxmb", "smaller", "gif"],
-  ["mute", "lufs", "clean", "music"],
 ];
 
+const AUDIO_ACTIVE_FLAGS = ["lufs", "clean", "music"];
+
 export function conflictsWith(id: string, selected: Set<string>): string[] {
+  const conflicts: string[] = [];
   const group = EXCLUSIVE_GROUPS.find((items) => items.includes(id));
-  if (!group) return [];
-  return group.filter((item) => item !== id && selected.has(item));
+  if (group) {
+    for (const item of group) {
+      if (item !== id && selected.has(item)) conflicts.push(item);
+    }
+  }
+  if (id === "mute") {
+    for (const item of AUDIO_ACTIVE_FLAGS) {
+      if (selected.has(item)) conflicts.push(item);
+    }
+  } else if (AUDIO_ACTIVE_FLAGS.includes(id) && selected.has("mute")) {
+    conflicts.push("mute");
+  }
+  return conflicts;
 }
 
 export function buildCommand(selected: Set<string>): string {
@@ -367,29 +381,41 @@ export function buildCommand(selected: Set<string>): string {
 export function buildAnswer(selected: Set<string>): string[] {
   const lines: string[] = [];
   const gif = selected.has("gif");
-  const vertical =
-    selected.has("frame916") ||
-    selected.has("shorts") ||
-    selected.has("tiktok") ||
-    selected.has("reels");
   const square = selected.has("frame11");
+  const vertical =
+    !square &&
+    (selected.has("frame916") ||
+      selected.has("shorts") ||
+      selected.has("tiktok") ||
+      selected.has("reels"));
   const size = vertical ? "1080×1920" : square ? "1080×1080" : "1920×1080";
   const trimmed = selected.has("nopause") || selected.has("noums");
   const length = selected.has("fromto") || selected.has("last") || trimmed ? "5.6" : "13.0";
   lines.push(gif ? "clip.gif" : "out.mp4");
   lines.push(`${size}, ${length} s, all 7 checks passed`);
-  if (trimmed) lines.push("took out 7.4 of 13.0 s: 5 ums and the pauses");
+  if (selected.has("fromto")) lines.push("trimmed to 0:15–0:25");
   if (selected.has("cut")) lines.push("cut 3.0 s: 12.0–15.0");
+  if (selected.has("last")) lines.push("kept last 5.0 s");
+  if (trimmed) lines.push("took out 7.4 of 13.0 s: 5 ums and the pauses");
   if (vertical) lines.push("face in the frame in 28 of 28 looks");
+  if (selected.has("bars")) lines.push("full frame preserved with letterbox bars");
+  if (selected.has("blur")) lines.push("full frame preserved with blurred backdrop");
   if (selected.has("caps")) lines.push("2 captions from whisper small");
   if (selected.has("title")) lines.push("title over the first seconds");
+  if (selected.has("text")) lines.push('text overlay "ANNA" at 1.0–4.0 s');
   if (selected.has("lufs")) lines.push("loudness -14.1 LUFS");
   if (selected.has("clean")) lines.push("hum and noise out");
   if (selected.has("music")) lines.push("music under the voice, quieter while somebody speaks");
   if (selected.has("mute")) lines.push("sound muted");
-  if (selected.has("gray")) lines.push("black and white");
-  if (selected.has("maxmb")) lines.push("9.4 MB, under the 10 MB limit");
   if (selected.has("speed")) lines.push("speed 2×, sound kept in step");
+  if (selected.has("fade")) lines.push("1.0 s fade in and fade out");
+  if (selected.has("gray")) lines.push("black and white");
+  const tone: string[] = [];
+  if (selected.has("bright")) tone.push("brightness +10%");
+  if (selected.has("contrast")) tone.push("contrast +10%");
+  if (tone.length > 0) lines.push(`tone adjusted: ${tone.join(", ")}`);
+  if (selected.has("maxmb")) lines.push("9.4 MB, under the 10 MB limit");
+  if (selected.has("smaller")) lines.push("re-encoded smaller for sharing");
   if (!gif) lines.push("before and after: out.png");
   return lines;
 }

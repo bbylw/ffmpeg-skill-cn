@@ -31,6 +31,7 @@ export function MixConsole() {
   };
 
   const reset = () => setSelected(new Set(DEFAULTS));
+  const clear = () => setSelected(new Set());
   const surprise = () => {
     const pool = PLAY_OPTIONS.filter((o) => o.group !== "范围");
     for (let i = pool.length - 1; i > 0; i -= 1) {
@@ -39,7 +40,7 @@ export function MixConsole() {
     }
     const next = new Set<string>();
     for (const option of pool) {
-      if (next.size >= 3) break;
+      if (next.size >= 4) break;
       if (conflictsWith(option.id, next).length > 0) continue;
       next.add(option.id);
     }
@@ -47,7 +48,14 @@ export function MixConsole() {
   };
 
   const has = (id: string) => selected.has(id);
-  const frameMode = has("frame916") ? "9:16" : has("frame11") ? "1:1" : "16:9";
+  const frameMode = has("frame11")
+    ? "1:1"
+    : has("frame916") || has("shorts") || has("tiktok") || has("reels")
+      ? "9:16"
+      : "16:9";
+  const resolution =
+    frameMode === "9:16" ? "1080×1920" : frameMode === "1:1" ? "1080×1080" : "1920×1080";
+  const fitSuffix = has("bars") ? " · 保留黑边" : has("blur") ? " · 模糊填充" : "";
 
   const filters: string[] = [];
   if (has("gray")) filters.push("grayscale(1)");
@@ -55,8 +63,30 @@ export function MixConsole() {
   if (has("contrast")) filters.push("contrast(1.2) saturate(1.12)");
   const filterCss = filters.length ? filters.join(" ") : "none";
 
+  const hasTopLeft = has("mute") || has("speed") || has("gif");
+  const hasTopRight = has("text");
+  const hasTopBadges = hasTopLeft || hasTopRight;
+
   const groupActiveCount = (g: string) =>
     PLAY_OPTIONS.filter((o) => o.group === g && selected.has(o.id)).length;
+
+  const paceItems: string[] = [];
+  if (has("nopause")) paceItems.push("去停顿");
+  if (has("noums")) paceItems.push("去口头语");
+  if (has("speed")) paceItems.push("2× 变速");
+  if (has("fade")) paceItems.push("首尾淡入淡出");
+
+  const audioLabel = has("mute")
+    ? "已静音"
+    : `${has("clean") ? "已去底噪" : "原声"}${has("music") ? " + BGM" : ""}`;
+
+  const outputLabel = has("gif")
+    ? "输出 GIF"
+    : has("maxmb")
+      ? "≤ 10 MB"
+      : has("smaller")
+        ? "更小体积"
+        : "标准画质";
 
   return (
     <section className="cr-section cr-section--mix" id="playground">
@@ -121,6 +151,14 @@ export function MixConsole() {
               <button type="button" className="cr-btn-sm" onClick={reset}>
                 恢复默认
               </button>
+              <button
+                type="button"
+                className="cr-btn-sm"
+                onClick={clear}
+                disabled={selected.size === 0}
+              >
+                清空
+              </button>
             </div>
           </div>
 
@@ -128,65 +166,89 @@ export function MixConsole() {
             <div className="cr-stage-card">
               <div className="cr-stage-card__bar mono">
                 <span>
-                  <i className="cr-dot-green" /> 预览合成 · COMPOSITE PREVIEW
+                  <i className="cr-dot-green" aria-hidden="true" /> 预览合成 · COMPOSITE PREVIEW
                 </span>
                 <span className="cr-stage-dim">示意效果 · 以实际素材测量为准</span>
               </div>
 
               <div className="cr-preview-stage">
-                <div
-                  className={`cr-preview-frame ratio-${frameMode.replace(":", "-")} ${has("bars") && frameMode === "16:9" ? "has-bars" : ""} ${has("blur") && frameMode === "16:9" ? "has-blur" : ""}`}
-                >
-                  {has("blur") && frameMode === "16:9" ? (
-                    <>
+                <div className="cr-preview-col">
+                  <div className={`cr-preview-frame ratio-${frameMode.replace(":", "-")}`}>
+                    {has("blur") ? (
+                      <>
+                        <img
+                          className="cr-pv-blur-bg"
+                          src="./media/night.jpg"
+                          alt=""
+                          aria-hidden="true"
+                          style={{ filter: `blur(14px) ${filterCss === "none" ? "" : filterCss}` }}
+                        />
+                        <img
+                          className="cr-pv-img is-contain"
+                          src="./media/night.jpg"
+                          alt="预览画面（模糊填充）"
+                          style={{ filter: filterCss }}
+                        />
+                      </>
+                    ) : (
                       <img
-                        className="cr-pv-blur-bg"
-                        src="./brand/example-1.jpg"
-                        alt=""
-                        aria-hidden="true"
-                      />
-                      <img
-                        className="cr-pv-img is-contain"
-                        src="./brand/example-1.jpg"
-                        alt="预览画面（模糊填充）"
+                        className={`cr-pv-img ${has("bars") ? "is-contain" : ""}`}
+                        src="./media/night.jpg"
+                        alt={has("bars") ? "预览画面（保留全幅黑边）" : "合成预览画面"}
                         style={{ filter: filterCss }}
                       />
-                    </>
-                  ) : (
-                    <img
-                      className="cr-pv-img"
-                      src="./brand/example-1.jpg"
-                      alt="合成预览画面"
-                      style={{ filter: filterCss }}
-                    />
-                  )}
+                    )}
 
-                  {frameMode === "16:9" && has("bars") && (
-                    <>
-                      <span className="cr-letterbox cr-letterbox--top" aria-hidden="true" />
-                      <span className="cr-letterbox cr-letterbox--bottom" aria-hidden="true" />
-                    </>
-                  )}
+                    {frameMode === "16:9" && has("bars") && (
+                      <>
+                        <span className="cr-letterbox cr-letterbox--top" aria-hidden="true" />
+                        <span className="cr-letterbox cr-letterbox--bottom" aria-hidden="true" />
+                      </>
+                    )}
 
-                  {has("title") && <div className="cr-pv-title">说出要改什么</div>}
-                  {has("text") && <div className="cr-pv-sticker mono">ANNA @ 1–4s</div>}
-                  {has("mute") && (
-                    <div className="cr-pv-mute mono">
-                      <Icon name="mute" size={13} /> 已静音
-                    </div>
-                  )}
+                    {(hasTopBadges || has("title")) && (
+                      <div className="cr-pv-topstack">
+                        {hasTopBadges && (
+                          <div className="cr-pv-topbadges mono">
+                            <div className="cr-pv-topbadges__left">
+                              {has("mute") && (
+                                <span className="cr-pv-badge cr-pv-badge--mute">
+                                  <Icon name="mute" size={11} /> 已静音
+                                </span>
+                              )}
+                              {has("speed") && (
+                                <span className="cr-pv-badge cr-pv-badge--speed">2×</span>
+                              )}
+                              {has("gif") && (
+                                <span className="cr-pv-badge cr-pv-badge--speed">GIF</span>
+                              )}
+                            </div>
+                            <div className="cr-pv-topbadges__right">
+                              {has("text") && (
+                                <span className="cr-pv-badge cr-pv-badge--sticker">
+                                  ANNA @ 1–4s
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
 
-                  {has("caps") && (
-                    <div className="cr-pv-captions">
-                      把 <span className="hl">要求</span> 点出来，
-                      <br />
-                      一句就 <span className="hl">剪好</span>
-                    </div>
-                  )}
+                        {has("title") && <div className="cr-pv-title">说出要改什么</div>}
+                      </div>
+                    )}
 
-                  <span className="cr-pv-ratio mono">
-                    {frameMode}
-                    {has("bars") ? " · 保留全幅黑边" : has("blur") ? " · 模糊填充" : ""}
+                    {has("caps") && (
+                      <div className="cr-pv-captions">
+                        把 <span className="hl">要求</span> 点出来，
+                        <br />
+                        一句就 <span className="hl">剪好</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <span className="cr-preview-meta mono">
+                    {frameMode} · {resolution}
+                    {fitSuffix}
                   </span>
                 </div>
 
@@ -197,28 +259,38 @@ export function MixConsole() {
                     aria-hidden="true"
                   >
                     {Array.from({ length: 14 }, (_, i) => (
-                      <i key={i} className={i >= 10 ? "is-hot" : i >= 7 ? "is-warm" : ""} />
+                      <i key={i} />
                     ))}
                   </div>
                   <strong className="mono cr-meter__val">
                     {has("mute") ? "−∞" : has("lufs") ? "−14.0" : "−19.4"}
                   </strong>
-                  <span className={`cr-meter__state mono ${has("lufs") ? "is-ok" : ""}`}>
+                  <span
+                    className={`cr-meter__state mono ${has("mute") ? "is-muted" : has("lufs") ? "is-ok" : ""}`}
+                  >
                     {has("mute") ? "MUTED" : has("lufs") ? "TARGET" : "RAW"}
                   </span>
                 </div>
               </div>
 
               <div className="cr-stage-status mono">
-                <span className={has("clean") || has("music") ? "is-on" : ""}>
-                  音频：{has("clean") ? "已去底噪" : "原声"} {has("music") ? "+ BGM" : ""}
+                <span
+                  className={
+                    has("mute")
+                      ? "is-muted"
+                      : has("clean") || has("music") || has("lufs")
+                        ? "is-on"
+                        : ""
+                  }
+                >
+                  音频：{audioLabel}
                 </span>
-                <span className={has("nopause") || has("noums") ? "is-on" : ""}>
-                  节奏：{has("nopause") ? "去停顿 " : ""}
-                  {has("noums") ? "去口头语" : ""}
-                  {!has("nopause") && !has("noums") ? "保留原节奏" : ""}
+                <span className={paceItems.length > 0 ? "is-on" : ""}>
+                  节奏：{paceItems.length > 0 ? paceItems.join(" · ") : "保留原节奏"}
                 </span>
-                <span>{has("maxmb") ? "≤10MB" : has("smaller") ? "更小体积" : "原尺寸策略"}</span>
+                <span className={has("gif") || has("maxmb") || has("smaller") ? "is-on" : ""}>
+                  {outputLabel}
+                </span>
               </div>
             </div>
 

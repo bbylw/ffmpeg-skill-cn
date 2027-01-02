@@ -53,7 +53,10 @@ const TOC: Record<DocSlug, { id: string; label: string }[]> = {
     { id: "examples", label: "可以直接用的几行" },
     { id: "notes", label: "需要知道的几件事" },
   ],
-  tools: [{ id: "examples", label: "几个常见用法" }],
+  tools: [
+    { id: "list", label: "全部 42 个命令" },
+    { id: "examples", label: "几个常见用法" },
+  ],
   settings: [
     { id: "bounds", label: "边界与只读" },
     { id: "cache", label: "缓存放在哪" },
@@ -78,7 +81,12 @@ export default function Docs({ slug }: { slug: DocSlug }) {
   const next = index < DOC_PAGES.length - 1 ? DOC_PAGES[index + 1] : null;
   const Page = PAGES[meta.slug];
   const toc = TOC[meta.slug];
-  const [activeId, setActiveId] = useState<string>("");
+  const hasToc = toc.length > 1;
+  const [activeToc, setActiveToc] = useState<{ slug: DocSlug; id: string }>({
+    slug: meta.slug,
+    id: toc[0]?.id ?? "",
+  });
+  const activeId = activeToc.slug === meta.slug ? activeToc.id : (toc[0]?.id ?? "");
 
   useEffect(() => {
     if (toc.length === 0 || !("IntersectionObserver" in window)) return;
@@ -91,22 +99,22 @@ export default function Docs({ slug }: { slug: DocSlug }) {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible) setActiveId(visible.target.id);
+        if (visible) setActiveToc({ slug: meta.slug, id: visible.target.id });
       },
       { rootMargin: "-96px 0px -62% 0px", threshold: 0 },
     );
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, [toc]);
+  }, [meta.slug, toc]);
 
   const jump = (id: string) => {
-    setActiveId(id);
+    setActiveToc({ slug: meta.slug, id });
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <div className="docs">
-      <div className="wrap docs__grid">
+      <div className={`wrap docs__grid${hasToc ? "" : " docs__grid--no-toc"}`}>
         <aside className="docs__side" aria-label="文档目录">
           <nav>
             {DOC_GROUPS.map((group) => (

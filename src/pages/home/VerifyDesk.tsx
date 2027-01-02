@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { InlineText } from "../../components/InlineText";
 import { CopyButton } from "../../components/CodeBlock";
 
@@ -27,6 +27,11 @@ const RULES = [
   },
 ];
 
+const TABS: { id: "report" | "editor"; label: string }[] = [
+  { id: "report", label: "前后对照图 · talk_short.png" },
+  { id: "editor", label: "亲手来剪 · review 编辑器" },
+];
+
 export function VerifyDesk() {
   const [view, setView] = useState<"report" | "editor">("report");
   const [passedCount, setPassedCount] = useState(7);
@@ -47,6 +52,20 @@ export function VerifyDesk() {
   }, [running]);
 
   const allPassed = passedCount >= CHECK_ITEMS.length;
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const current = TABS.findIndex((t) => t.id === view);
+    let next = current;
+    if (event.key === "ArrowRight") next = (current + 1) % TABS.length;
+    if (event.key === "ArrowLeft") next = (current - 1 + TABS.length) % TABS.length;
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = TABS.length - 1;
+    const target = TABS[next];
+    setView(target.id);
+    document.getElementById(`vd-tab-${target.id}`)?.focus();
+  };
 
   return (
     <section className="cr-section cr-section--verify" id="checks">
@@ -84,16 +103,22 @@ export function VerifyDesk() {
               <ul className="cr-checklist">
                 {CHECK_ITEMS.map((c, i) => {
                   const ok = i < passedCount;
+                  const scanning = running && i === passedCount;
                   return (
-                    <li key={c.label} className={`cr-checkitem ${ok ? "is-ok" : ""}`}>
+                    <li
+                      key={c.label}
+                      className={`cr-checkitem${ok ? " is-ok" : ""}${scanning ? " is-scanning" : ""}`}
+                    >
                       <span className="cr-checkitem__tick mono" aria-hidden="true">
-                        {ok ? "✓" : "·"}
+                        {ok ? "✓" : scanning ? "•" : "·"}
                       </span>
                       <div className="cr-checkitem__text">
                         <strong>{c.label}</strong>
                         <small>{c.note}</small>
                       </div>
-                      <span className="mono cr-checkitem__val">{ok ? c.value : "测量中…"}</span>
+                      <span className="mono cr-checkitem__val">
+                        {ok ? c.value : scanning ? "测量中…" : "待测"}
+                      </span>
                     </li>
                   );
                 })}
@@ -133,43 +158,55 @@ export function VerifyDesk() {
           </div>
 
           <div className="cr-verify__right">
-            <div className="cr-vtabs" role="tablist" aria-label="成片验收视图">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={view === "report"}
-                className={view === "report" ? "is-on" : ""}
-                onClick={() => setView("report")}
-              >
-                前后对照图 · talk_short.png
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={view === "editor"}
-                className={view === "editor" ? "is-on" : ""}
-                onClick={() => setView("editor")}
-              >
-                亲手来剪 · review 编辑器
-              </button>
+            <div
+              className="cr-vtabs"
+              role="tablist"
+              aria-label="成片验收视图"
+              onKeyDown={onTabKeyDown}
+            >
+              {TABS.map((tab) => {
+                const active = view === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    id={`vd-tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-controls={`vd-panel-${tab.id}`}
+                    tabIndex={active ? 0 : -1}
+                    className={active ? "is-on" : ""}
+                    onClick={() => setView(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
 
             {view === "report" ? (
-              <figure className="cr-vfigure">
-                <img
-                  src="./brand/short.webp"
-                  alt="make short 写在成片旁边的对照图：左侧原片与保留区间，右侧竖屏成片，底部保留与剪掉色条和测量值"
-                  width={1600}
-                  height={1000}
-                  loading="lazy"
-                />
-                <figcaption>
-                  黄色块是保留下来的片段，深色块是剪掉的停顿与口头语。每次 <code>make short</code>{" "}
-                  都会自动生成这张对照图。
-                </figcaption>
-              </figure>
+              <div id="vd-panel-report" role="tabpanel" aria-labelledby="vd-tab-report">
+                <figure className="cr-vfigure">
+                  <img
+                    src="./brand/short.webp"
+                    alt="make short 写在成片旁边的对照图：左侧原片与保留区间，右侧竖屏成片，底部保留与剪掉色条和测量值"
+                    width={1600}
+                    height={1000}
+                    loading="lazy"
+                  />
+                  <figcaption>
+                    黄色块是保留下来的片段，深色块是剪掉的停顿与口头语。每次 <code>make short</code>{" "}
+                    都会自动生成这张对照图。
+                  </figcaption>
+                </figure>
+              </div>
             ) : (
-              <div className="cr-veditor">
+              <div
+                className="cr-veditor"
+                id="vd-panel-editor"
+                role="tabpanel"
+                aria-labelledby="vd-tab-editor"
+              >
                 <figure className="cr-vfigure">
                   <img
                     src="./brand/review.jpg"
@@ -189,10 +226,13 @@ export function VerifyDesk() {
                     <span>不调用智能体、不花 token，导出后同样过 7 项检查。</span>
                   </li>
                 </ul>
-                <p className="cr-editor-cmd mono">
-                  $ ffmpeg-skill review talk.mp4
-                  <a href="#/docs/review">了解详情</a>
-                </p>
+                <div className="cr-editor-cmd mono">
+                  <span className="cr-editor-cmd__text">$ ffmpeg-skill review talk.mp4</span>
+                  <div className="cr-editor-cmd__actions">
+                    <CopyButton text="ffmpeg-skill review talk.mp4" label="复制" />
+                    <a href="#/docs/review">了解详情</a>
+                  </div>
+                </div>
               </div>
             )}
           </div>

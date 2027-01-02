@@ -92,6 +92,14 @@ export function ToolIndex() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  if (query) {
+                    setQuery("");
+                  } else {
+                    e.currentTarget.blur();
+                  }
+                }}
                 placeholder="搜索工具：字幕、响度、redact…"
                 autoComplete="off"
                 spellCheck={false}

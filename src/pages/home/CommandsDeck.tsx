@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { CopyButton } from "../../components/CodeBlock";
 
 const COMMANDS = [
@@ -10,6 +10,7 @@ const COMMANDS = [
     desc: "任意多条要求写进一条命令，按任意顺序执行。画面只编码一次，不管提了多少条；还能用自然语言描述滤镜链无法表达的复杂剪辑意图。",
     cmd: "ffmpeg-skill edit talk.mp4 -o out.mp4 --from 0:15 --to 0:25 \\\n  --frame 9:16 --captions auto --lufs -14",
     out: ["out.mp4 · 1080×1920, 10.0 s, all 7 checks passed"],
+    okLast: true,
     flags: ["--from / --to", "--frame", "--captions", "--lufs"],
     href: "#/docs/edit",
     link: "查看 edit 全部开关",
@@ -28,6 +29,7 @@ const COMMANDS = [
       "without its pauses this is 20.7 s and may be 8 s: name the sentences to keep",
       "ffmpeg-skill make short talk.mp4 --keep NUMBERS",
     ],
+    okLast: false,
     flags: ["--max-seconds", "--keep", "--title", "--for shorts"],
     href: "#/docs/make-short",
     link: "查看 make short 用法",
@@ -43,6 +45,7 @@ const COMMANDS = [
       "编辑器在浏览器里打开，改完点 Make it 导出成片。",
       "out.mp4 · 1080×1920, 5.6 s, all 7 checks passed",
     ],
+    okLast: true,
     flags: ["浏览器审阅页", "--json", "Make it 导出"],
     href: "#/docs/review",
     link: "了解 review 与审阅页",
@@ -52,6 +55,24 @@ const COMMANDS = [
 export function CommandsDeck() {
   const [active, setActive] = useState(0);
   const item = COMMANDS[active];
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      return;
+    }
+    event.preventDefault();
+    let next = active;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      next = (active + 1) % COMMANDS.length;
+    }
+    if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      next = (active - 1 + COMMANDS.length) % COMMANDS.length;
+    }
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = COMMANDS.length - 1;
+    setActive(next);
+    document.getElementById(`cmd-tab-${COMMANDS[next].id}`)?.focus();
+  };
 
   return (
     <section className="cr-section cr-section--commands-deck" id="commands">
@@ -73,13 +94,21 @@ export function CommandsDeck() {
         </div>
 
         <div className="cr-cdeck" data-reveal>
-          <div className="cr-cdeck__rail" role="tablist" aria-label="三个日常命令">
+          <div
+            className="cr-cdeck__rail"
+            role="tablist"
+            aria-label="三个日常命令"
+            onKeyDown={onTabKeyDown}
+          >
             {COMMANDS.map((c, i) => (
               <button
                 key={c.id}
+                id={`cmd-tab-${c.id}`}
                 type="button"
                 role="tab"
                 aria-selected={i === active}
+                aria-controls="cmd-panel"
+                tabIndex={i === active ? 0 : -1}
                 className={`cr-cdeck-tab ${i === active ? "is-active" : ""}`}
                 onClick={() => setActive(i)}
               >
@@ -98,7 +127,13 @@ export function CommandsDeck() {
             </div>
           </div>
 
-          <div className="cr-cdeck__panel" role="tabpanel" key={item.id}>
+          <div
+            className="cr-cdeck__panel"
+            id="cmd-panel"
+            role="tabpanel"
+            aria-labelledby={`cmd-tab-${item.id}`}
+            key={item.id}
+          >
             <div className="cr-cdeck__info">
               <span className="mono cr-cdeck__role">{item.role}</span>
               <h3 className="cr-cdeck__title mono">$ {item.name}</h3>
@@ -129,7 +164,7 @@ export function CommandsDeck() {
                   {item.out.map((line, i) => (
                     <p
                       key={i}
-                      className={`mono ${i === item.out.length - 1 && item.id === "review" ? "is-ok" : ""}`}
+                      className={`mono ${item.okLast && i === item.out.length - 1 ? "is-ok" : ""}`}
                     >
                       {line}
                     </p>

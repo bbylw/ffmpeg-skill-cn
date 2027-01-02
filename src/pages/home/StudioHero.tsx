@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { CopyButton } from "../../components/CodeBlock";
 import { Icon } from "../../components/Icons";
 
@@ -18,22 +26,42 @@ interface Seg {
   end: number;
   cut?: boolean;
   label?: string;
+  bgPos?: number;
 }
 
 const SEGMENTS: Seg[] = [
-  { start: 0, end: 2.0, label: "开场" },
+  { start: 0, end: 2.0, label: "开场", bgPos: 12 },
   { start: 2.0, end: 3.4, cut: true, label: "停顿" },
-  { start: 3.4, end: 5.2, label: "正文" },
+  { start: 3.4, end: 5.2, label: "正文", bgPos: 38 },
   { start: 5.2, end: 6.1, cut: true, label: "呃…" },
-  { start: 6.1, end: 8.5, label: "观点" },
+  { start: 6.1, end: 8.5, label: "观点", bgPos: 66 },
   { start: 8.5, end: 10.3, cut: true, label: "气口" },
-  { start: 10.3, end: 13.0, label: "收尾" },
+  { start: 10.3, end: 13.0, label: "收尾", bgPos: 88 },
 ];
 
 const KEEP_SEGS = SEGMENTS.filter((s) => !s.cut);
-const KEEP_TOTAL = KEEP_SEGS.reduce((acc, s) => acc + (s.end - s.start), 0); // 8.8s mapped to 5.6s preview
+const KEEP_TOTAL = KEEP_SEGS.reduce((acc, s) => acc + (s.end - s.start), 0); // 8.9s mapped to 5.6s preview
 const OUTPUT_DURATION = 5.6;
 const SOURCE_DURATION = 13.0;
+
+interface CapBlock {
+  s: number;
+  e: number;
+  t: string;
+}
+
+const CAPS_RAW: CapBlock[] = [
+  { s: 0.3, e: 1.9, t: "切掉停顿" },
+  { s: 3.5, e: 5.1, t: "做成竖屏" },
+  { s: 6.3, e: 8.4, t: "加上字幕" },
+  { s: 10.5, e: 12.7, t: "响度 -14 LUFS" },
+];
+
+const CAPS_EDITED: CapBlock[] = [
+  { s: 0.2, e: 1.7, t: "切掉停顿" },
+  { s: 1.8, e: 3.5, t: "做成竖屏" },
+  { s: 3.7, e: 5.4, t: "加上字幕" },
+];
 
 function formatTimecode(seconds: number): string {
   const s = Math.max(0, seconds);
@@ -46,13 +74,28 @@ function formatTimecode(seconds: number): string {
 
 /* Map 0..1 video progress to source position (0..13) skipping cut segments */
 function progressToSourceTime(p: number): number {
-  let target = p * KEEP_TOTAL;
+  let target = Math.min(1, Math.max(0, p)) * KEEP_TOTAL;
   for (const seg of KEEP_SEGS) {
     const len = seg.end - seg.start;
     if (target <= len) return seg.start + target;
     target -= len;
   }
   return SOURCE_DURATION;
+}
+
+function findActiveSegStart(posSec: number, edited: boolean): number | null {
+  if (!edited) {
+    const hit = KEEP_SEGS.find((s) => posSec >= s.start && posSec < s.end);
+    return hit ? hit.start : KEEP_SEGS[KEEP_SEGS.length - 1].start;
+  }
+  const srcPos = progressToSourceTime(posSec / OUTPUT_DURATION);
+  const hit = KEEP_SEGS.find((s) => srcPos >= s.start && srcPos < s.end);
+  return hit ? hit.start : KEEP_SEGS[KEEP_SEGS.length - 1].start;
+}
+
+function findActiveCapKey(posSec: number, caps: CapBlock[]): string | null {
+  const hit = caps.find((c) => posSec >= c.s && posSec <= c.e);
+  return hit ? hit.t : null;
 }
 
 export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
@@ -67,8 +110,16 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
   const [safeArea, setSafeArea] = useState(false);
   const [editedView, setEditedView] = useState(false); // false = 原始素材(13s, 剪掉停顿); true = 成片(5.6s 紧凑)
   const [dragging, setDragging] = useState(false);
+  const [videoDuration, setVideoDuration] = useState(7.6);
+  const [activeSegStart, setActiveSegStart] = useState<number | null>(KEEP_SEGS[0].start);
+  const [activeCapKey, setActiveCapKey] = useState<string | null>(null);
+
   const dragModeRef = useRef(false);
   const lastSeekAtRef = useRef(0);
+  const activeSegRef = useRef<number | null>(KEEP_SEGS[0].start);
+  const activeCapRef = useRef<string | null>(null);
+
+  const caps = editedView ? CAPS_EDITED : CAPS_RAW;
 
   // Waveform bars precomputed deterministically
   const waveBars = useMemo(() => {
@@ -81,6 +132,38 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
     });
   }, []);
 
+  const syncUiAtVideoProgress = useCallback(
+    (vp: number, videoTime: number) => {
+      const clampedVp = Math.min(1, Math.max(0, vp));
+      const posSec = editedView ? clampedVp * OUTPUT_DURATION : progressToSourceTime(clampedVp);
+      const playheadPct = editedView ? clampedVp * 100 : (posSec / SOURCE_DURATION) * 100;
+
+      if (playheadRef.current) {
+        playheadRef.current.style.left = `${playheadPct.toFixed(3)}%`;
+      }
+      if (tcRef.current) tcRef.current.textContent = formatTimecode(videoTime);
+      if (outTcRef.current) outTcRef.current.textContent = formatTimecode(posSec);
+      if (scrubberRef.current) scrubberRef.current.value = String(Math.round(clampedVp * 1000));
+      if (trackRef.current) {
+        trackRef.current.setAttribute("aria-valuenow", posSec.toFixed(1));
+        trackRef.current.setAttribute("aria-valuetext", `${posSec.toFixed(1)} 秒`);
+      }
+
+      const nextSeg = findActiveSegStart(posSec, editedView);
+      if (nextSeg !== activeSegRef.current) {
+        activeSegRef.current = nextSeg;
+        setActiveSegStart(nextSeg);
+      }
+
+      const nextCap = findActiveCapKey(posSec, caps);
+      if (nextCap !== activeCapRef.current) {
+        activeCapRef.current = nextCap;
+        setActiveCapKey(nextCap);
+      }
+    },
+    [caps, editedView],
+  );
+
   useEffect(() => {
     let raf = 0;
     const tick = () => {
@@ -92,21 +175,13 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
         performance.now() - lastSeekAtRef.current > 120
       ) {
         const vp = (v.currentTime % v.duration) / v.duration || 0;
-        // In edited view, playhead sweeps 0..OUTPUT_DURATION evenly.
-        // In source view, playhead sweeps kept segments and jumps across cut segments.
-        const posSec = editedView ? vp * OUTPUT_DURATION : progressToSourceTime(vp);
-        if (playheadRef.current) {
-          playheadRef.current.style.left = `${(vp * 100).toFixed(3)}%`;
-        }
-        if (tcRef.current) tcRef.current.textContent = formatTimecode(v.currentTime);
-        if (scrubberRef.current) scrubberRef.current.value = String(Math.round(vp * 1000));
-        if (outTcRef.current) outTcRef.current.textContent = formatTimecode(posSec);
+        syncUiAtVideoProgress(vp, v.currentTime);
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [editedView]);
+  }, [syncUiAtVideoProgress]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -130,20 +205,10 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
       const overlay = el.querySelector<HTMLElement>(".cr-playhead-layer") ?? el;
       const rect = overlay.getBoundingClientRect();
       const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-      let posInMode: number;
-      if (editedView) {
-        posInMode = ratio * OUTPUT_DURATION;
-        if (outTcRef.current) outTcRef.current.textContent = formatTimecode(posInMode);
-      } else {
-        posInMode = ratio * SOURCE_DURATION;
-        if (outTcRef.current) outTcRef.current.textContent = formatTimecode(posInMode);
-      }
-      lastSeekAtRef.current = performance.now();
-      if (playheadRef.current) playheadRef.current.style.left = `${ratio * 100}%`;
 
-      // Convert clicked position to corresponding source-video progress
       let vp = ratio;
       if (!editedView) {
+        const posInMode = ratio * SOURCE_DURATION;
         let keptBefore = 0;
         for (const seg of KEEP_SEGS) {
           if (posInMode >= seg.end) keptBefore += seg.end - seg.start;
@@ -154,10 +219,13 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
         }
         vp = keptBefore / KEEP_TOTAL;
       }
-      if (v.duration) v.currentTime = vp * v.duration;
-      if (tcRef.current) tcRef.current.textContent = formatTimecode(v.currentTime);
+
+      lastSeekAtRef.current = performance.now();
+      const targetTime = v.duration ? vp * v.duration : 0;
+      if (v.duration) v.currentTime = targetTime;
+      syncUiAtVideoProgress(vp, targetTime);
     },
-    [editedView],
+    [editedView, syncUiAtVideoProgress],
   );
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -178,6 +246,26 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
       setDragging(false);
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+  };
+
+  const onTrackKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const v = videoRef.current;
+    if (!v || !v.duration) return;
+    if (e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      togglePlay();
+      return;
+    }
+    let targetTime: number | null = null;
+    if (e.key === "ArrowLeft") targetTime = Math.max(0, v.currentTime - 0.3);
+    if (e.key === "ArrowRight") targetTime = Math.min(v.duration, v.currentTime + 0.3);
+    if (e.key === "Home") targetTime = 0;
+    if (e.key === "End") targetTime = Math.max(0, v.duration - 0.05);
+    if (targetTime === null) return;
+    e.preventDefault();
+    lastSeekAtRef.current = performance.now();
+    v.currentTime = targetTime;
+    syncUiAtVideoProgress(targetTime / v.duration, targetTime);
   };
 
   const totalSpan = editedView ? OUTPUT_DURATION : SOURCE_DURATION;
@@ -244,10 +332,10 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
                 <div className="cr-monitor__status">
                   <span className={`cr-rec-dot ${playing ? "is-live" : ""}`} aria-hidden="true" />
                   <span className="mono">{playing ? "PLAYING" : "PAUSED"}</span>
-                  <span className="cr-monitor__label">PGM · 成片预览</span>
+                  <span className="cr-monitor__label">PGM · 剪辑前后实景</span>
                 </div>
                 <div className="cr-monitor__bar-right">
-                  <span className="mono cr-monitor__spec">1080×1920 · LUFS -14.1</span>
+                  <span className="mono cr-monitor__spec">24fps · LUFS -14.1</span>
                   <button
                     type="button"
                     className={`cr-hud-btn mono ${safeArea ? "is-on" : ""}`}
@@ -270,6 +358,13 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
                   loop
                   playsInline
                   preload="metadata"
+                  onLoadedMetadata={(e) => {
+                    if (Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0) {
+                      setVideoDuration(e.currentTarget.duration);
+                    }
+                  }}
+                  onPlay={() => setPlaying(true)}
+                  onPause={() => setPlaying(false)}
                   aria-label="港口夜色示例画面：玻璃框依次映出剪辑前后的效果"
                 />
                 <div className="cr-monitor__vignette" aria-hidden="true" />
@@ -309,21 +404,27 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
                   onChange={(e) => {
                     const v = videoRef.current;
                     if (v && v.duration) {
-                      v.currentTime = (Number(e.target.value) / 1000) * v.duration;
-                      e.currentTarget.value = String(
-                        Math.round((v.currentTime / v.duration) * 1000),
-                      );
+                      const vp = Number(e.target.value) / 1000;
+                      const targetTime = vp * v.duration;
+                      lastSeekAtRef.current = performance.now();
+                      v.currentTime = targetTime;
+                      syncUiAtVideoProgress(vp, targetTime);
                     }
                   }}
                   ref={scrubberRef}
                 />
-                <span className="mono cr-monitor__dur">05.6s</span>
+                <span className="mono cr-monitor__dur">
+                  {videoDuration.toFixed(1).padStart(4, "0")}s
+                </span>
               </div>
             </div>
 
-            <div className="cr-monitor__float mono">
-              <Icon name="check" size={13} />
-              成片已重新打开测量 · 7/7 通过
+            <div className="cr-monitor__meta">
+              <span className="mono cr-monitor__hint">拖动进度条或下方时间线可定位画面</span>
+              <div className="cr-monitor__float mono">
+                <Icon name="check" size={13} />
+                成片已重新打开测量 · 7/7 通过
+              </div>
             </div>
           </div>
         </div>
@@ -379,20 +480,13 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
             role="slider"
-            aria-label="时间线播放头位置（可拖动）"
+            aria-label="时间线播放头位置（可拖动，方向键微调，空格播放暂停）"
             aria-valuemin={0}
             aria-valuemax={totalSpan}
+            aria-valuenow={0}
+            aria-valuetext="0.0 秒"
             tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-              e.preventDefault();
-              const v = videoRef.current;
-              if (!v || !v.duration) return;
-              v.currentTime = Math.max(
-                0,
-                Math.min(v.duration, v.currentTime + (e.key === "ArrowRight" ? 0.3 : -0.3)),
-              );
-            }}
+            onKeyDown={onTrackKeyDown}
           >
             <div className="cr-track-row cr-track-ruler">
               <span className="cr-track-name mono">TC</span>
@@ -416,24 +510,35 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
               <span className="cr-track-name mono">V1</span>
               <div className="cr-track-lane">
                 {SEGMENTS.map((seg) => {
-                  const width = seg.cut
+                  const isCut = Boolean(seg.cut);
+                  const width = isCut
                     ? editedView
                       ? 0
                       : ((seg.end - seg.start) / SOURCE_DURATION) * 100
                     : editedView
                       ? ((seg.end - seg.start) / KEEP_TOTAL) * 100
                       : ((seg.end - seg.start) / SOURCE_DURATION) * 100;
+                  const bgPos = seg.bgPos ?? 50;
+                  const isNow = !isCut && activeSegStart === seg.start;
                   return (
                     <div
                       key={seg.start}
-                      className={`cr-vclip ${seg.cut ? "is-cut" : "is-keep"}`}
+                      className={`cr-vclip ${isCut ? "is-cut" : "is-keep"}${isCut && editedView ? " is-collapsed" : ""}${isNow ? " is-now" : ""}`}
                       style={{ width: `${width}%` }}
-                      title={seg.cut ? `${seg.label}（已剪掉）` : `${seg.label}（保留）`}
+                      aria-hidden={isCut && editedView ? true : undefined}
+                      title={isCut ? `${seg.label}（已剪掉）` : `${seg.label}（保留）`}
                     >
-                      {seg.cut ? (
+                      {isCut ? (
                         <span className="mono cr-vclip__cutlabel">剪掉</span>
                       ) : (
-                        <div className="cr-vclip__thumbs" aria-hidden="true" />
+                        <div
+                          className="cr-vclip__thumbs"
+                          aria-hidden="true"
+                          style={{
+                            backgroundImage: 'url("./media/hero.jpg")',
+                            backgroundPosition: `${bgPos}% center`,
+                          }}
+                        />
                       )}
                     </div>
                   );
@@ -456,7 +561,7 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
                         key={i}
                         className={isCut ? "is-flat" : ""}
                         style={{
-                          height: `${Math.max(8, (editedView && isCut ? 0.12 : h) * 100)}%`,
+                          height: `${Math.max(8, h * 100)}%`,
                         }}
                       />
                     );
@@ -468,22 +573,10 @@ export function StudioHero({ onSection }: { onSection: (id: string) => void }) {
             <div className="cr-track-row cr-track-caprow">
               <span className="cr-track-name mono">T1</span>
               <div className="cr-track-lane">
-                {(editedView
-                  ? [
-                      { s: 0.2, e: 1.7, t: "切掉停顿" },
-                      { s: 1.8, e: 3.5, t: "做成竖屏" },
-                      { s: 3.7, e: 5.4, t: "加上字幕" },
-                    ]
-                  : [
-                      { s: 0.3, e: 1.9, t: "切掉停顿" },
-                      { s: 3.5, e: 5.1, t: "做成竖屏" },
-                      { s: 6.3, e: 8.4, t: "加上字幕" },
-                      { s: 10.5, e: 12.7, t: "响度 -14 LUFS" },
-                    ]
-                ).map((c) => (
+                {caps.map((c) => (
                   <span
                     key={c.t}
-                    className="cr-capblock"
+                    className={`cr-capblock${activeCapKey === c.t ? " is-now" : ""}`}
                     style={{
                       left: `${(c.s / totalSpan) * 100}%`,
                       width: `${((c.e - c.s) / totalSpan) * 100}%`,

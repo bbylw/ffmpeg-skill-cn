@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { BENCH_ROWS, SPEED_ROWS } from "../../lib/data";
 
 export function BenchBoard() {
+  const [showAllSpeed, setShowAllSpeed] = useState(false);
   const [raw, oldSkill, newSkill] = BENCH_ROWS;
   const lanes = [
     {
@@ -12,6 +14,8 @@ export function BenchBoard() {
       tokensNum: raw.tokensNum,
       time: raw.time,
       sec: raw.secondsNum,
+      calls: raw.calls,
+      callsNum: raw.callsNum,
       cls: "lane-muted",
     },
     {
@@ -23,6 +27,8 @@ export function BenchBoard() {
       tokensNum: oldSkill.tokensNum,
       time: oldSkill.time,
       sec: oldSkill.secondsNum,
+      calls: oldSkill.calls,
+      callsNum: oldSkill.callsNum,
       cls: "lane-amber",
     },
     {
@@ -34,9 +40,13 @@ export function BenchBoard() {
       tokensNum: newSkill.tokensNum,
       time: newSkill.time,
       sec: newSkill.secondsNum,
+      calls: newSkill.calls,
+      callsNum: newSkill.callsNum,
       cls: "lane-go",
     },
   ];
+
+  const visibleSpeed = showAllSpeed ? SPEED_ROWS : SPEED_ROWS.slice(0, 6);
 
   return (
     <section className="cr-section cr-section--bench" id="numbers">
@@ -73,7 +83,7 @@ export function BenchBoard() {
               <div className="cr-bmetric">
                 <div className="cr-bmetric__head">
                   <span>任务正确完成数（共 72 次）</span>
-                  <strong className="mono">72 / 72 全对</strong>
+                  <strong className="mono cr-hl-green">72 / 72 全对</strong>
                 </div>
                 {lanes.map((l) => (
                   <div key={l.label} className="cr-bbar-row">
@@ -117,6 +127,22 @@ export function BenchBoard() {
                   </div>
                 ))}
               </div>
+
+              <div className="cr-bmetric">
+                <div className="cr-bmetric__head">
+                  <span>命令调用总次数</span>
+                  <strong className="mono cr-hl-green">少 31%</strong>
+                </div>
+                {lanes.map((l) => (
+                  <div key={l.label} className="cr-bbar-row">
+                    <span className="cr-bbar-name">{l.label}</span>
+                    <div className={`cr-bbar ${l.cls}`}>
+                      <i style={{ width: `${(l.callsNum / 54) * 100}%` }} />
+                    </div>
+                    <span className="mono cr-bbar-val">{l.calls} 次</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -127,7 +153,7 @@ export function BenchBoard() {
             </div>
 
             <ul className="cr-speed-list">
-              {SPEED_ROWS.slice(0, 6).map((r) => {
+              {visibleSpeed.map((r) => {
                 const timesNum = parseFloat(r.times);
                 return (
                   <li key={r.job} className="cr-speed-row">
@@ -139,7 +165,7 @@ export function BenchBoard() {
                       <span className="cr-sbar cr-sbar--old" style={{ width: "100%" }} />
                       <span
                         className="cr-sbar cr-sbar--new"
-                        style={{ width: `${Math.max(6, Math.min(96, (100 / timesNum) * 1.4))}%` }}
+                        style={{ width: `${Math.max(8, Math.min(95, 100 / timesNum))}%` }}
                       />
                     </div>
                     <div className="cr-speed-row__meta mono">
@@ -150,6 +176,15 @@ export function BenchBoard() {
                 );
               })}
             </ul>
+
+            <button
+              type="button"
+              className="cr-speed-toggle mono"
+              aria-expanded={showAllSpeed}
+              onClick={() => setShowAllSpeed((open) => !open)}
+            >
+              {showAllSpeed ? "收起至精选 6 项" : `展开全部 ${SPEED_ROWS.length} 项`}
+            </button>
           </div>
         </div>
 

@@ -16,9 +16,12 @@ const SECTIONS = [
 
 export function Header({ route, onSection }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuRouteKey, setMenuRouteKey] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+
+  const routeKey = route.name === "home" ? "home" : `docs:${route.slug}`;
+  const menuOpen = menuRouteKey === routeKey;
 
   useEffect(() => {
     const onScroll = () => {
@@ -28,12 +31,24 @@ export function Header({ route, onSection }: HeaderProps) {
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${ratio})`;
     };
     onScroll();
+    const raf = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
+  }, [routeKey]);
+
+  useEffect(() => {
+    if (!("matchMedia" in window)) return;
+    const mq = window.matchMedia("(min-width: 981px)");
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setMenuRouteKey(null);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   useEffect(() => {
@@ -53,14 +68,21 @@ export function Header({ route, onSection }: HeaderProps) {
       },
       { rootMargin: "-38% 0px -52% 0px", threshold: [0, 0.2, 0.5] },
     );
+    const onTopScroll = () => {
+      if (window.scrollY < 160) setActive(null);
+    };
     nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    window.addEventListener("scroll", onTopScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onTopScroll);
+    };
   }, [route.name]);
 
   useEffect(() => {
     if (!menuOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") setMenuRouteKey(null);
     };
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -72,14 +94,14 @@ export function Header({ route, onSection }: HeaderProps) {
   }, [menuOpen]);
 
   const handleSection = (id: string) => {
-    setMenuOpen(false);
+    setMenuRouteKey(null);
     onSection(id);
   };
 
   const handleHome = (event: MouseEvent<HTMLAnchorElement>) => {
     const onHome =
       window.location.hash === "" || window.location.hash === "#" || window.location.hash === "#/";
-    setMenuOpen(false);
+    setMenuRouteKey(null);
     if (onHome) {
       event.preventDefault();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -137,7 +159,7 @@ export function Header({ route, onSection }: HeaderProps) {
           <button
             type="button"
             className="icon-btn menu-btn"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => setMenuRouteKey((prev) => (prev === routeKey ? null : routeKey))}
             aria-label={menuOpen ? "关闭菜单" : "打开菜单"}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
@@ -163,7 +185,7 @@ export function Header({ route, onSection }: HeaderProps) {
             <a
               className="mobile-menu__link"
               href="#/docs/getting-started"
-              onClick={() => setMenuOpen(false)}
+              onClick={() => setMenuRouteKey(null)}
             >
               文档
             </a>
@@ -172,7 +194,7 @@ export function Header({ route, onSection }: HeaderProps) {
               href="https://github.com/kajisho5/ffmpeg-skill"
               target="_blank"
               rel="noreferrer"
-              onClick={() => setMenuOpen(false)}
+              onClick={() => setMenuRouteKey(null)}
             >
               GitHub
             </a>

@@ -38,13 +38,20 @@ export function FilmGallery() {
         </div>
 
         <div className="cr-gallery" data-reveal>
-          <div className="cr-gallery__main">
+          <div
+            className="cr-gallery__main"
+            id="fg-panel"
+            role="tabpanel"
+            aria-labelledby={`fg-tab-${example.id}`}
+          >
             <div className="cr-gallery__screen">
               <span className="cr-screen-tag mono">
                 <i className="cr-dot-green" aria-hidden="true" />
                 {example.tag}
               </span>
-              <span className="cr-screen-no mono">{String(active + 1).padStart(2, "0")} / 04</span>
+              <span className="cr-screen-no mono">
+                {String(active + 1).padStart(2, "0")} / {String(EXAMPLES.length).padStart(2, "0")}
+              </span>
 
               {EXAMPLES.map((item, i) => (
                 <img

@@ -1,5 +1,6 @@
 import { CodeBlock, CopyButton } from "../../components/CodeBlock";
 import { InlineText } from "../../components/InlineText";
+import { DOC_PAGES } from "../../lib/site";
 
 const MCP_JSON = `{"mcpServers": {"ffmpeg-skill": {
   "command": "npx", "args": ["-y", "ffmpeg-skill", "mcp"],
@@ -95,7 +96,7 @@ export function SetupDeck() {
         <div className="cr-docs-cta" data-reveal>
           <div className="cr-docs-cta__text">
             <span className="mono cr-eyebrow">DOCUMENTATION · 完整文档</span>
-            <h3>想把每个开关吃透？10 篇手册已备好。</h3>
+            <h3>想把每个开关吃透？{DOC_PAGES.length} 篇手册已备好。</h3>
             <p>从快速开始、edit 全开关表、make short 到环境变量边界、基准方法与 4.x 升级说明。</p>
           </div>
           <div className="cr-docs-cta__actions">
